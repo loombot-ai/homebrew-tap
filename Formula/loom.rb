@@ -28,9 +28,9 @@ class Loom < Formula
   # formula depends on. That is what makes one artifact serve every platform, and it is the
   # same reason the dependency comment below is not optional.
   # ---------------------------------------------------------------------------
-  version "0.3.10"
+  version "0.3.11"
   url "https://downloads.loombot.dev/v#{version}/loom-bundle-#{version}.tar.gz"
-  sha256 "cac868683352d86861666047bcb8c961536f9a43f11afa30482a3e4bfa186daa"
+  sha256 "db49206b9af35e2db46a0e3821af187f0b0788f58ba795b13f7705021bc16742"
 
   license "Apache-2.0"
 
