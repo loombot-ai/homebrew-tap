@@ -30,7 +30,7 @@ class Loom < Formula
   # ---------------------------------------------------------------------------
   version "0.3.11"
   url "https://downloads.loombot.dev/v#{version}/loom-bundle-#{version}.tar.gz"
-  sha256 "db49206b9af35e2db46a0e3821af187f0b0788f58ba795b13f7705021bc16742"
+  sha256 "12120c61d7a85bb3d3aa51b8bf527000a2f0b497b3d611723fe83fc48b913cba"
 
   license "Apache-2.0"
 
