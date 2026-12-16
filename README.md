@@ -7,6 +7,33 @@ Everything below is a footnote to it.
 
 The tap lives in the `loombot-ai` org. The transcripts below were recorded before it was renamed, and their tap names have been corrected in place: the old `loombot/tap` no longer resolves (`git ls-remote` -> "Repository not found").
 
+## Publishing a release to brew
+
+**One command, from a loom checkout, with the tap checked out beside it:**
+
+    deno run -A tools/brew_version.ts 0.3.18 ../homebrew-tap
+
+It derives `https://downloads.loombot.dev/v<version>/loom-bundle-<version>.tar.gz`, downloads it, hashes
+**those bytes**, and writes the formula's two lines - the `sha256` and the `version` the `url` interpolates.
+Then commit and push the tap; its CI (`.github/workflows/ci.yml`) does the real `brew install` on four
+runners. Add `--check` to verify the formula already names the published bytes and write nothing.
+
+**It writes nothing when the artifact is not there.** A 404 stops it with the url and the status, because a
+hash invented for a missing file is worse than a stale formula - it makes `brew install` fail on a checksum
+instead of on an obvious 404.
+
+**Why this exists (2026-12-16).** The two lines used to be edited by hand, and nothing gated them: the tap
+sat at **0.3.12 while GitHub was at 0.3.18**, six releases behind, because `tools/release_r2.ts` - the step
+that copies a release's artifacts into R2 - is a HAND step that follows the release workflow, and it was not
+run for 0.3.13 through 0.3.18. Every one of those versions 404s on `downloads.loombot.dev`; only 0.3.12 and
+earlier are there. So the order is: publish to R2 first, then run the command above.
+
+**The release workflow cannot call it.** `loom`'s `.github/workflows/release.yml` runs in the `loom` repo
+with `GITHUB_TOKEN`, which is scoped to that repo; writing here needs a token with access to this one, and
+the workflow's own design keeps the R2 upload out of CI for the same reason (Cloudflare credentials). The
+honest shape is therefore: `release:r2`, then this command, then commit. If that ever becomes one job, it
+needs a token that can push to both repos, and the R2 upload would have to move into CI first.
+
 ## What does NOT work, and why
 
 Both facts measured on Homebrew 7.0.9, on macOS 15.7 (Intel) and on Ubuntu
