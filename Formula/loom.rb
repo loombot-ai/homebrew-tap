@@ -28,9 +28,9 @@ class Loom < Formula
   # formula depends on. That is what makes one artifact serve every platform, and it is the
   # same reason the dependency comment below is not optional.
   # ---------------------------------------------------------------------------
-  version "0.3.18"
+  version "0.3.20"
   url "https://downloads.loombot.dev/v#{version}/loom-bundle-#{version}.tar.gz"
-  sha256 "f3f53663cc601b488b7ea89d83bc0fa1a54696cb654dd1f6c19b66b0e53c3e32"
+  sha256 "9a2b15576df00215de4f7799b8a5b5a3ff054a0729507ca196b78c3c35f28fd8"
 
   # **AGPL-3.0-ONLY SINCE 0.3.12** (LICENSE-HISTORY.md): the formula said Apache-2.0, which was a licence
   # this project had said in three places and never published. The tap names what `loom`'s own `deno.json`
