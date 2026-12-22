@@ -149,7 +149,7 @@ ubuntu-24.04-arm (aarch64). See the CI job below.
 
 `.github/workflows/ci.yml` runs `brew audit --strict` on every push, then a real
 `brew install --formula` followed by the formula own `brew test` and a clean
-`brew uninstall` on four runners: ubuntu-latest, ubuntu-24.04-arm, macos-14 and
+`brew uninstall` on four runners: ubuntu-latest, ubuntu-24.04-arm, macos-15 and
 macos-15-intel. audit checks the formula text; only a real install catches a 404
 or a wrong hash, which is what breaks when artifacts move host. That install is
 gated on a probe of the formula's OWN `url` line: until that URL serves 200 the

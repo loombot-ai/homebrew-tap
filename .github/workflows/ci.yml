@@ -17,6 +17,10 @@ name: tap guard
 #   * `macos-13` was dropped: it never scheduled, and Homebrew itself warns that
 #     GitHub is retiring macOS Intel runners. `macos-15-intel` is the current
 #     Intel label.
+#   * `macos-14` was dropped 2026-12-22: it is no longer in GitHub's hosted-runner label
+#     list, and the install leg was CANCELLED in the same second on every run - 0 steps,
+#     no runner ever assigned (a probe run proved `macos-15` schedules and runs and
+#     `macos-14` never does). `macos-15` is the current arm64 label.
 #   * the install steps use the FULLY QUALIFIED name on purpose: a bare
 #     `brew install loom` resolves to the CASK named loom (the screen
 #     recorder, 0.379.4) and never reaches this formula. See README.md.
@@ -143,7 +147,7 @@ jobs:
             brew_deps: true
           - os: ubuntu-24.04-arm    # arm64 Linux
             brew_deps: true
-          - os: macos-14            # arm64 macOS
+          - os: macos-15            # arm64 macOS
             brew_deps: true
           - os: macos-15-intel      # Intel macOS - no deno bottle, see the header
             brew_deps: false
