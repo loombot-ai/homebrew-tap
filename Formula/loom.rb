@@ -28,8 +28,13 @@ class Loom < Formula
   # formula depends on. That is what makes one artifact serve every platform, and it is the
   # same reason the dependency comment below is not optional.
   # ---------------------------------------------------------------------------
-  version "0.3.22"
-  url "https://downloads.loombot.dev/v#{version}/loom-bundle-#{version}.tar.gz"
+  # **NO `version` LINE, AND THE VERSION WRITTEN INTO THE url** (2026-12-22). `brew audit --strict` reads
+  # the version out of the url and calls an explicit `version` line redundant with it ("version 0.3.22 is
+  # redundant with version scanned from URL"), and wants the url above a version line anyway - the two
+  # findings that appeared the moment the audit job could finally load this formula at all (run
+  # 50949501023, after the trust fix). The test block below still asserts `version.to_s`, which is that
+  # same version brew scanned out of the file name.
+  url "https://downloads.loombot.dev/v0.3.22/loom-bundle-0.3.22.tar.gz"
   sha256 "48570b692242d29991a67f6033a97b750cbae8f6cccedb4d667e26993be03bd7"
 
   # **AGPL-3.0-ONLY SINCE 0.3.12** (LICENSE-HISTORY.md): the formula said Apache-2.0, which was a licence
