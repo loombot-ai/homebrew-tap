@@ -9,7 +9,11 @@ name: tap guard
 # What this file learned the hard way, all measured:
 #   * GitHub ubuntu runners do NOT ship Homebrew - hence setup-homebrew below.
 #   * on Homebrew 7 a third-party tap is not loadable until it is trusted, and
-#     `brew tap` alone does not do it - hence the explicit `brew trust`.
+#     `brew tap` alone does not do it - hence the explicit `brew trust` in BOTH jobs
+#     that tap this repository, folded into the tap step. The audit job ran only the
+#     tap from 0.3.12 to 0.3.22, so `brew audit --strict` refused the formula
+#     ("from untrusted tap") and never read it, while the install legs - which did
+#     trust it - were green: five red runs, one cause (measured on run 50947838466).
 #   * `macos-13` was dropped: it never scheduled, and Homebrew itself warns that
 #     GitHub is retiring macOS Intel runners. `macos-15-intel` is the current
 #     Intel label.
@@ -52,14 +56,34 @@ jobs:
     name: brew audit --strict
     runs-on: ubuntu-latest
     steps:
+      # **THE FORMULA UNDER TEST IS THIS CHECKOUT'S** (2026-12-22). `brew tap "$TAP" "$REPO"` clones the
+      # repository URL, which is the DEFAULT branch: without a checkout this job audited `main` whatever
+      # the branch was, so a pull request that changed the formula was audited as the OLD one - measured
+      # on run 50950535567, whose log shows `Cloning into .../homebrew-tap` and no checkout at all, and
+      # whose audit reported main's `version 0.3.22` findings against a branch that had removed the
+      # line. Checkout first, then tap THIS directory: on a push to main that is main, on a pull request
+      # it is the PR's merge ref, so one code path audits the thing under test in both cases.
+      #
+      # `brew tap <name> <path>` ON A DETACHED HEAD IS THE IDIOM, and it was tried: Homebrew 7.0.21
+      # clones a local path that is not on a branch (`HEAD detached at <sha>`) and lands the tap on that
+      # same commit, which is the state `actions/checkout` leaves a pull-request run in.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install Homebrew if the runner has none
         run: |
           if command -v brew >/dev/null 2>&1; then brew --version; exit 0; fi
           NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
           echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
           echo "/home/linuxbrew/.linuxbrew/sbin" >> "$GITHUB_PATH"
-      - name: Tap this repository
-        run: brew tap "$TAP" "$REPO"
+      # **TAPPING IS NOT ENOUGH: THE AUDIT JOB HAS TO TRUST THE TAP TOO** (2026-12-22). These are the
+      # same two lines the install job runs below, in one step as there: on Homebrew 7 a third-party
+      # tap is not loadable until it is trusted, so `brew audit --strict "$TAP/loom"` answered
+      # `Refusing to load formula loombot-ai/tap/loom from untrusted tap loombot-ai/tap` - the formula
+      # text was never read at all. Measured: every release from 0.3.12 to 0.3.22, while the four
+      # install legs, which did trust the tap, were green (run 50947838466 and the four before it).
+      - name: Tap this checkout and trust it
+        run: |
+          brew tap "$TAP" "$GITHUB_WORKSPACE"
+          brew trust "$TAP"
       - name: Audit the formula text
         run: brew audit --strict "$TAP/loom"
 
@@ -69,27 +93,33 @@ jobs:
     outputs:
       live: ${{ steps.probe.outputs.live }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Anonymous GET on the url the formula points at
         id: probe
         run: |
           set -euo pipefail
-          # THE FORMULA'S OWN url LINE, with its ONE interpolated constant put back. Reading it
-          # instead of restating a file name is the whole point: the version lives in that file
-          # name, so a probe that names a file itself goes stale at the next release - and did.
+          # **THE FORMULA'S VERSION IS ITS URL'S NOW** (2026-12-22). `brew audit --strict` calls an
+          # explicit `version` line "redundant with version scanned from URL", so Formula/loom.rb has
+          # none and the url carries the version twice - `.../v0.3.22/loom-bundle-0.3.22.tar.gz`. This
+          # step reads the version OUT OF THAT LINE and asserts its shape rather than trusting it:
+          # nothing left interpolated, the two occurrences equal, the file name the one this tap
+          # publishes. The url is then fetched VERBATIM - a probe cannot drift from a formula it does
+          # not restate.
           #
           # This has now been wrong twice, in the same way: it stopped following the formula and
           # nothing said so. The hard-coded `loom-0.1.0-…` name 404'd from 0.2.0 until 2026-10-28;
           # then it substituted a `BASE_URL` constant the formula no longer had, which left a
           # literal `#{version}` in the URL (-> 404, `live=false`) and silently skipped the whole
-          # install job. So: version it is, asserted non-empty here rather than assumed, and the
-          # substitution is checked afterwards.
-          VERSION=$(sed -n 's/^  version "\(.*\)"$/\1/p' Formula/loom.rb | head -n 1)
-          [ -n "$VERSION" ] || { echo "no version literal in Formula/loom.rb"; exit 1; }
-          echo "version=$VERSION"
+          # install job.
           URL=$(sed -n 's/^  url "\(.*\)"$/\1/p' Formula/loom.rb | head -n 1)
-          URL=${URL//\#\{version\}/$VERSION}
+          [ -n "$URL" ] || { echo "no url line in Formula/loom.rb"; exit 1; }
           case $URL in *'#{'*) echo "the url line interpolates something this probe cannot resolve: $URL"; exit 1 ;; esac
+          VERSION=$(printf '%s' "$URL" | sed -n 's|.*/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)/loom-bundle-\1\.tar\.gz$|\1|p')
+          [ -n "$VERSION" ] || {
+            echo "the url is not .../v<X.Y.Z>/loom-bundle-<X.Y.Z>.tar.gz with both versions equal: $URL"
+            exit 1
+          }
+          echo "version=$VERSION (read from the url)"
           echo "probe: $URL"
           CODE=$(curl -sS -o /dev/null -w "%{http_code}" -L "$URL" || true)
           echo "anonymous GET -> $CODE"
