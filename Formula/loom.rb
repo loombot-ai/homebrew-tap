@@ -34,8 +34,8 @@ class Loom < Formula
   # findings that appeared the moment the audit job could finally load this formula at all (run
   # 50949501023, after the trust fix). The test block below still asserts `version.to_s`, which is that
   # same version brew scanned out of the file name.
-  url "https://downloads.loombot.dev/v0.3.22/loom-bundle-0.3.22.tar.gz"
-  sha256 "48570b692242d29991a67f6033a97b750cbae8f6cccedb4d667e26993be03bd7"
+  url "https://downloads.loombot.dev/v0.4.0/loom-bundle-0.4.0.tar.gz"
+  sha256 "a7121742b23246de8e50155209d638d63cb06968764ad5f5f36f0bc53635af11"
 
   # **AGPL-3.0-ONLY SINCE 0.3.12** (LICENSE-HISTORY.md): the formula said Apache-2.0, which was a licence
   # this project had said in three places and never published. The tap names what `loom`'s own `deno.json`
